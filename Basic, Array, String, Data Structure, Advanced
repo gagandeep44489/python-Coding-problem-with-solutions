@@ -1,0 +1,1338 @@
+"""
+100 UNIQUE CODING PROBLEMS (FOR CODEX PRACTICE)
+Single-file Python reference implementations.
+
+Each problem has:
+- number
+- prompt
+- one function implementation (with assumptions documented briefly)
+"""
+
+from __future__ import annotations
+
+from collections import Counter, defaultdict, deque
+from dataclasses import dataclass
+from functools import lru_cache
+import heapq
+import math
+import re
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+
+PROBLEMS: Dict[int, str] = {
+    1: "Smart bulb brightness changes based on time intervals—calculate final brightness.",
+    2: "A person forgets every 4th step count—reconstruct total steps walked.",
+    3: "A wallet auto-rounds expenses—find real vs rounded spending difference.",
+    4: "A bus skips every 5th stop—list actual stops visited.",
+    5: "Typing delay doubles after each mistake—calculate total typing time.",
+    6: "A robot moves forward unless battery < 20%—simulate final position.",
+    7: "Water tank leaks every alternate minute—calculate remaining water.",
+    8: "A clock runs 2 seconds fast per minute—find time after N hours.",
+    9: "A student studies in cycles (50 min study, 10 min break)—total study time?",
+    10: "Elevator skips prime-numbered floors—find reachable floors.",
+    11: "A number loses its largest digit every step—reduce until single digit.",
+    12: "A game gives bonus every 3rd win—calculate total score.",
+    13: "Find how many numbers ≤ N have even digit sum.",
+    14: "A password reverses after every 2 operations—final password?",
+    15: "Find numbers divisible by sum of their digits.",
+    16: "A machine doubles output every odd cycle—total production?",
+    17: "A runner speeds up every km—total time taken?",
+    18: "A string removes vowels every alternate step—final string.",
+    19: "A number becomes sum of squares repeatedly—detect loop.",
+    20: "Count how many numbers have exactly 3 divisors.",
+    21: "Find subarray where sum increases every step.",
+    22: "Find longest streak where temperature keeps rising.",
+    23: "Replace each element with distance to nearest greater element.",
+    24: "Count pairs where difference is prime.",
+    25: "Find element appearing after exactly K intervals.",
+    26: "Rotate array but skip negative numbers.",
+    27: "Merge arrays but preserve alternating pattern.",
+    28: "Find index where left sum = right sum but excluding itself.",
+    29: "Find longest segment with alternating parity.",
+    30: "Remove elements causing decreasing order.",
+    31: "Find first repeating gap pattern in array.",
+    32: "Count elements greater than average of neighbors.",
+    33: "Replace elements with next smaller element to right.",
+    34: "Count subarrays with exactly 2 distinct elements.",
+    35: "Find subarray where product is maximum but sum is minimum.",
+    36: "Find element closest to median.",
+    37: "Count pairs where sum is palindrome.",
+    38: "Find longest plateau (same number continuous).",
+    39: "Count positions where element equals index difference.",
+    40: "Find array split where both halves have equal unique elements.",
+    41: "Count substrings with equal vowels and consonants.",
+    42: "Replace repeating characters with count encoding but skip primes.",
+    43: "Find longest substring with exactly 2 vowels.",
+    44: "Reverse only consonants in string.",
+    45: "Find first substring where ASCII sum is divisible by K.",
+    46: "Count substrings that are anagrams of any prefix.",
+    47: "Remove characters that appear more than twice.",
+    48: "Find palindrome substrings with at least 1 digit.",
+    49: "Convert string based on shifting rules (cyclic alphabet).",
+    50: "Find substring with maximum alternating case letters.",
+    51: "Replace vowels with nearest consonant in alphabet.",
+    52: "Count strings where reversing halves gives same string.",
+    53: "Find longest substring with increasing ASCII values.",
+    54: "Check if string can be split into 3 palindromes.",
+    55: "Count substrings starting and ending with same character but different length.",
+    56: "Find minimum removals to make string alternating.",
+    57: "Find substring with highest vowel density.",
+    58: "Check if string forms a valid wave pattern.",
+    59: "Convert string into zigzag pattern and return row-wise.",
+    60: "Count substrings where frequency of all chars is equal.",
+    61: "Design queue where middle element can be accessed in O(1).",
+    62: "Stack where max element updates dynamically.",
+    63: "Circular queue with dynamic resizing.",
+    64: "Simulate browser history with forward/back operations.",
+    65: "Design a leaderboard with real-time ranking updates.",
+    66: "Implement undo-redo system.",
+    67: "Simulate parking lot with priority exit.",
+    68: "Design cache where least frequently used is removed.",
+    69: "Simulate task scheduler with cooldown time.",
+    70: "Design text editor with cursor operations.",
+    71: "Implement stack using only one queue.",
+    72: "Design a queue with reverse operation in O(1).",
+    73: "Simulate ticket booking system with cancellations.",
+    74: "Design system that merges overlapping intervals dynamically.",
+    75: "Build autocomplete system using prefix matching.",
+    76: "Implement min-max heap.",
+    77: "Design a system to track trending hashtags.",
+    78: "Simulate multiplayer turn-based game queue.",
+    79: "Design rate limiter for API calls.",
+    80: "Implement sliding window maximum efficiently.",
+    81: "Find shortest path where edges change cost over time.",
+    82: "Graph where nodes disappear after visit—find path.",
+    83: "Count ways to reach target with step constraints.",
+    84: "Modify Dijkstra where weights depend on parity of step.",
+    85: "Find longest path in DAG with alternating weights.",
+    86: "Solve grid where movement cost depends on direction.",
+    87: "Find number of islands that change shape dynamically.",
+    88: "Find minimum swaps to sort with restricted positions.",
+    89: "Optimize profit with cooldown and transaction fees.",
+    90: "Partition array into K groups minimizing max difference.",
+    91: "Find number of ways to form string using dictionary (with reuse cost).",
+    92: "Detect cycles in directed graph with color constraints.",
+    93: "Count paths where sum is divisible by K.",
+    94: "Solve maze where walls move every second.",
+    95: "Find longest increasing path in matrix with wrap-around.",
+    96: "Optimize delivery routes with fuel constraints.",
+    97: "Find K-th smallest in infinite generated sequence.",
+    98: "Solve N-Queens with blocked cells.",
+    99: "Find maximum XOR subset with conditions.",
+    100: "Build expression evaluator with custom operator precedence.",
+}
+
+
+# =========================
+# 1-20 (Basic but Unique)
+# =========================
+
+def problem_001_smart_bulb(initial: int, deltas: List[Tuple[int, int]]) -> int:
+    """Apply (minutes, change) intervals and clamp to [0, 100]."""
+    b = initial
+    for minutes, change in deltas:
+        b += minutes * change
+        b = max(0, min(100, b))
+    return b
+
+
+def problem_002_forget_every_4th(recorded_steps: List[int]) -> int:
+    """Given grouped counts excluding every 4th step, reconstruct total as +1/3 heuristic."""
+    s = sum(recorded_steps)
+    return s + s // 3
+
+
+def problem_003_wallet_rounding(expenses: List[float], unit: int = 1) -> float:
+    real = sum(expenses)
+    rounded = sum(round(x / unit) * unit for x in expenses)
+    return round(real - rounded, 2)
+
+
+def problem_004_bus_skips_every_5th(stops: List[str]) -> List[str]:
+    return [s for i, s in enumerate(stops, 1) if i % 5 != 0]
+
+
+def problem_005_typing_delay(base: int, mistakes: int, chars: int) -> int:
+    """Delay doubles after each mistake; total for next chars typed."""
+    delay = base * (2 ** mistakes)
+    return delay * chars
+
+
+def problem_006_robot_position(commands: List[int], battery: int) -> int:
+    """Move forward by command value while battery>=20; each move drains 5%."""
+    pos = 0
+    for c in commands:
+        if battery < 20:
+            break
+        pos += c
+        battery -= 5
+    return pos
+
+
+def problem_007_tank_leak(initial: int, minutes: int, leak_per_min: int) -> int:
+    water = initial
+    for m in range(1, minutes + 1):
+        if m % 2 == 0:
+            water -= leak_per_min
+        if water <= 0:
+            return 0
+    return water
+
+
+def problem_008_fast_clock(hours: int) -> int:
+    return hours * 60 * 2
+
+
+def problem_009_study_cycles(total_minutes: int) -> int:
+    cycles = total_minutes // 60
+    rem = total_minutes % 60
+    return cycles * 50 + min(50, rem)
+
+
+def problem_010_non_prime_floors(n: int) -> List[int]:
+    def is_prime(x: int) -> bool:
+        if x < 2:
+            return False
+        for i in range(2, int(x ** 0.5) + 1):
+            if x % i == 0:
+                return False
+        return True
+
+    return [f for f in range(1, n + 1) if not is_prime(f)]
+
+
+def problem_011_remove_largest_digit_steps(n: int) -> int:
+    while n >= 10:
+        d = str(n)
+        md = max(d)
+        d = d.replace(md, "", 1)
+        n = int(d) if d else 0
+    return n
+
+
+def problem_012_bonus_every_3rd(wins: int, base: int, bonus: int) -> int:
+    return wins * base + (wins // 3) * bonus
+
+
+def problem_013_count_even_digit_sum(n: int) -> int:
+    return sum(1 for x in range(n + 1) if sum(map(int, str(x))) % 2 == 0)
+
+
+def problem_014_password_reverse_ops(s: str, ops: int) -> str:
+    return s[::-1] if (ops // 2) % 2 == 1 else s
+
+
+def problem_015_divisible_by_digit_sum(n: int) -> List[int]:
+    out = []
+    for x in range(1, n + 1):
+        ds = sum(map(int, str(x)))
+        if ds and x % ds == 0:
+            out.append(x)
+    return out
+
+
+def problem_016_machine_odd_double(cycles: int, base: int = 1) -> int:
+    total = 0
+    out = base
+    for i in range(1, cycles + 1):
+        if i % 2 == 1:
+            out *= 2
+        total += out
+    return total
+
+
+def problem_017_runner_time(speeds: List[float], km_each: float = 1.0) -> float:
+    return sum(km_each / s for s in speeds)
+
+
+def problem_018_remove_vowels_alternate(s: str, steps: int) -> str:
+    vowels = set("aeiouAEIOU")
+    for i in range(1, steps + 1):
+        if i % 2 == 1:
+            s = "".join(ch for ch in s if ch not in vowels)
+    return s
+
+
+def problem_019_sum_squares_loop(n: int) -> bool:
+    seen = set()
+    while n not in seen:
+        if n == 1:
+            return False
+        seen.add(n)
+        n = sum(int(c) ** 2 for c in str(n))
+    return True
+
+
+def problem_020_exactly_3_divisors(n: int) -> int:
+    limit = int(n ** 0.5)
+    def is_prime(x: int) -> bool:
+        if x < 2:
+            return False
+        for i in range(2, int(x ** 0.5) + 1):
+            if x % i == 0:
+                return False
+        return True
+    return sum(1 for p in range(2, limit + 1) if is_prime(p))
+
+
+# =========================
+# 21-40 (Logic + Arrays)
+# =========================
+
+def problem_021_subarray_strictly_increasing_sum(arr: List[int]) -> List[int]:
+    best = cur = [arr[0]] if arr else []
+    for x in arr[1:]:
+        if sum(cur) < sum(cur) + x:
+            cur.append(x)
+        else:
+            cur = [x]
+        if len(cur) > len(best):
+            best = cur[:]
+    return best
+
+
+def problem_022_longest_rising_temp(temps: List[int]) -> int:
+    best = cur = 1 if temps else 0
+    for i in range(1, len(temps)):
+        cur = cur + 1 if temps[i] > temps[i - 1] else 1
+        best = max(best, cur)
+    return best
+
+
+def problem_023_distance_to_nearest_greater(arr: List[int]) -> List[int]:
+    n = len(arr)
+    out = [-1] * n
+    for i in range(n):
+        d = math.inf
+        for j in range(n):
+            if arr[j] > arr[i]:
+                d = min(d, abs(j - i))
+        out[i] = -1 if d == math.inf else d
+    return out
+
+
+def problem_024_count_pairs_prime_diff(arr: List[int]) -> int:
+    def prime(x: int) -> bool:
+        if x < 2:
+            return False
+        for i in range(2, int(x ** 0.5) + 1):
+            if x % i == 0:
+                return False
+        return True
+    c = 0
+    for i in range(len(arr)):
+        for j in range(i + 1, len(arr)):
+            if prime(abs(arr[i] - arr[j])):
+                c += 1
+    return c
+
+
+def problem_025_after_k_intervals(arr: List[int], k: int) -> Optional[int]:
+    pos = defaultdict(list)
+    for i, x in enumerate(arr):
+        pos[x].append(i)
+    for x, p in pos.items():
+        if len(p) > k and p[k] - p[0] == k:
+            return x
+    return None
+
+
+def problem_026_rotate_skip_negatives(arr: List[int], k: int) -> List[int]:
+    pos = [i for i, x in enumerate(arr) if x >= 0]
+    vals = [arr[i] for i in pos]
+    if vals:
+        k %= len(vals)
+        vals = vals[-k:] + vals[:-k]
+    out = arr[:]
+    for i, v in zip(pos, vals):
+        out[i] = v
+    return out
+
+
+def problem_027_merge_alternating(a: List[int], b: List[int]) -> List[int]:
+    out = []
+    i = j = 0
+    turn_a = True
+    while i < len(a) or j < len(b):
+        if turn_a and i < len(a):
+            out.append(a[i]); i += 1
+        elif not turn_a and j < len(b):
+            out.append(b[j]); j += 1
+        turn_a = not turn_a
+    out.extend(a[i:]); out.extend(b[j:])
+    return out
+
+
+def problem_028_pivot_excluding_self(arr: List[int]) -> int:
+    total = sum(arr)
+    left = 0
+    for i, x in enumerate(arr):
+        if left == total - left - x:
+            return i
+        left += x
+    return -1
+
+
+def problem_029_longest_alternating_parity(arr: List[int]) -> int:
+    if not arr:
+        return 0
+    best = cur = 1
+    for i in range(1, len(arr)):
+        if (arr[i] ^ arr[i - 1]) & 1:
+            cur += 1
+        else:
+            cur = 1
+        best = max(best, cur)
+    return best
+
+
+def problem_030_remove_causing_decrease(arr: List[int]) -> List[int]:
+    out = []
+    mx = -math.inf
+    for x in arr:
+        if x >= mx:
+            out.append(x)
+            mx = x
+    return out
+
+
+def problem_031_first_repeating_gap(arr: List[int]) -> int:
+    idx = {}
+    gaps = set()
+    for i, x in enumerate(arr):
+        if x in idx:
+            g = i - idx[x]
+            if g in gaps:
+                return g
+            gaps.add(g)
+        idx[x] = i
+    return -1
+
+
+def problem_032_count_gt_avg_neighbors(arr: List[int]) -> int:
+    c = 0
+    for i in range(1, len(arr) - 1):
+        if arr[i] > (arr[i - 1] + arr[i + 1]) / 2:
+            c += 1
+    return c
+
+
+def problem_033_next_smaller_right(arr: List[int]) -> List[int]:
+    out = [-1] * len(arr)
+    st = []
+    for i, x in enumerate(arr):
+        while st and arr[st[-1]] > x:
+            out[st.pop()] = x
+        st.append(i)
+    return out
+
+
+def problem_034_subarrays_exactly_2_distinct(arr: List[int]) -> int:
+    def at_most(k: int) -> int:
+        count = Counter(); l = res = 0
+        for r, x in enumerate(arr):
+            count[x] += 1
+            while len(count) > k:
+                count[arr[l]] -= 1
+                if count[arr[l]] == 0:
+                    del count[arr[l]]
+                l += 1
+            res += r - l + 1
+        return res
+    return at_most(2) - at_most(1)
+
+
+def problem_035_max_product_min_sum_subarray(arr: List[int]) -> Tuple[int, int, int]:
+    best = (-math.inf, math.inf, 0)
+    for i in range(len(arr)):
+        p = 1
+        s = 0
+        for j in range(i, len(arr)):
+            p *= arr[j]; s += arr[j]
+            cand = (p, -s, j - i + 1)
+            if cand > (best[0], -best[1], best[2]):
+                best = (p, s, j - i + 1)
+    return best
+
+
+def problem_036_closest_to_median(arr: List[int]) -> int:
+    s = sorted(arr)
+    m = s[len(s) // 2] if len(s) % 2 else (s[len(s)//2 - 1] + s[len(s)//2]) / 2
+    return min(arr, key=lambda x: (abs(x - m), x))
+
+
+def problem_037_count_pairs_pal_sum(arr: List[int]) -> int:
+    def pal(x: int) -> bool:
+        s = str(x)
+        return s == s[::-1]
+    c = 0
+    for i in range(len(arr)):
+        for j in range(i + 1, len(arr)):
+            if pal(arr[i] + arr[j]):
+                c += 1
+    return c
+
+
+def problem_038_longest_plateau(arr: List[int]) -> int:
+    if not arr:
+        return 0
+    best = cur = 1
+    for i in range(1, len(arr)):
+        cur = cur + 1 if arr[i] == arr[i - 1] else 1
+        best = max(best, cur)
+    return best
+
+
+def problem_039_count_equals_index_diff(arr: List[int]) -> int:
+    return sum(1 for i, x in enumerate(arr) if x == abs(i - x))
+
+
+def problem_040_split_equal_unique(arr: List[int]) -> int:
+    left = Counter()
+    right = Counter(arr)
+    for i, x in enumerate(arr[:-1]):
+        left[x] += 1
+        right[x] -= 1
+        if right[x] == 0:
+            del right[x]
+        if len(left) == len(right):
+            return i
+    return -1
+
+
+# =========================
+# 41-60 (Strings + Patterns)
+# =========================
+
+def problem_041_substrings_equal_vc(s: str) -> int:
+    pref = 0
+    c = Counter([0])
+    v = set("aeiouAEIOU")
+    ans = 0
+    for ch in s:
+        pref += 1 if ch in v else -1
+        ans += c[pref]
+        c[pref] += 1
+    return ans
+
+
+def problem_042_rle_skip_prime_positions(s: str) -> str:
+    def prime(x: int) -> bool:
+        if x < 2:
+            return False
+        for i in range(2, int(x**0.5)+1):
+            if x % i == 0:
+                return False
+        return True
+    out, i = [], 0
+    while i < len(s):
+        j = i
+        while j < len(s) and s[j] == s[i]:
+            j += 1
+        count = j - i
+        out.append(s[i] if prime(i+1) else f"{s[i]}{count}")
+        i = j
+    return "".join(out)
+
+
+def problem_043_longest_substring_exactly_2_vowels(s: str) -> int:
+    v = set("aeiouAEIOU")
+    l = cnt = best = 0
+    for r, ch in enumerate(s):
+        if ch in v:
+            cnt += 1
+        while cnt > 2:
+            if s[l] in v:
+                cnt -= 1
+            l += 1
+        if cnt == 2:
+            best = max(best, r - l + 1)
+    return best
+
+
+def problem_044_reverse_consonants(s: str) -> str:
+    v = set("aeiouAEIOU")
+    cs = [c for c in s if c.isalpha() and c not in v][::-1]
+    out = []
+    i = 0
+    for ch in s:
+        if ch.isalpha() and ch not in v:
+            out.append(cs[i]); i += 1
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def problem_045_first_substring_ascii_div_k(s: str, k: int) -> Optional[str]:
+    for i in range(len(s)):
+        sm = 0
+        for j in range(i, len(s)):
+            sm += ord(s[j])
+            if sm % k == 0:
+                return s[i:j+1]
+    return None
+
+
+def problem_046_count_substrings_anagram_any_prefix(s: str) -> int:
+    pref_counts = set()
+    cur = Counter()
+    for ch in s:
+        cur[ch] += 1
+        pref_counts.add(tuple(sorted(cur.items())))
+    ans = 0
+    for i in range(len(s)):
+        c = Counter()
+        for j in range(i, len(s)):
+            c[s[j]] += 1
+            if tuple(sorted(c.items())) in pref_counts:
+                ans += 1
+    return ans
+
+
+def problem_047_remove_more_than_twice(s: str) -> str:
+    c = Counter()
+    out = []
+    for ch in s:
+        if c[ch] < 2:
+            out.append(ch)
+            c[ch] += 1
+    return "".join(out)
+
+
+def problem_048_pal_substrings_with_digit(s: str) -> int:
+    def expand(l: int, r: int) -> int:
+        cnt = 0
+        has_digit = False
+        while l >= 0 and r < len(s) and s[l] == s[r]:
+            has_digit = has_digit or s[l].isdigit() or s[r].isdigit()
+            if has_digit:
+                cnt += 1
+            l -= 1; r += 1
+        return cnt
+    return sum(expand(i, i) + expand(i, i+1) for i in range(len(s)))
+
+
+def problem_049_shift_cyclic(s: str, shifts: List[int]) -> str:
+    out = []
+    for i, ch in enumerate(s):
+        if ch.isalpha():
+            base = ord('A') if ch.isupper() else ord('a')
+            out.append(chr((ord(ch)-base + shifts[i % len(shifts)]) % 26 + base))
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def problem_050_max_alternating_case_substring(s: str) -> str:
+    best = cur = s[:1]
+    for i in range(1, len(s)):
+        if s[i].isalpha() and s[i-1].isalpha() and s[i].islower() != s[i-1].islower():
+            cur += s[i]
+        else:
+            cur = s[i]
+        if len(cur) > len(best):
+            best = cur
+    return best
+
+
+def problem_051_replace_vowels_nearest_consonant(s: str) -> str:
+    vowels = set("aeiouAEIOU")
+    consonants = [c for c in "abcdefghijklmnopqrstuvwxyz" if c not in "aeiou"]
+    def nearest(ch: str) -> str:
+        lower = ch.lower()
+        best = min(consonants, key=lambda c: (abs(ord(c)-ord(lower)), c))
+        return best.upper() if ch.isupper() else best
+    return "".join(nearest(ch) if ch in vowels else ch for ch in s)
+
+
+def problem_052_count_strings_reverse_halves_equal(strings: List[str]) -> int:
+    c = 0
+    for s in strings:
+        m = len(s)//2
+        if s[:m][::-1] + s[m:][::-1] == s:
+            c += 1
+    return c
+
+
+def problem_053_longest_increasing_ascii_substring(s: str) -> int:
+    best = cur = 1 if s else 0
+    for i in range(1, len(s)):
+        cur = cur + 1 if ord(s[i]) > ord(s[i-1]) else 1
+        best = max(best, cur)
+    return best
+
+
+def problem_054_split_into_3_palindromes(s: str) -> bool:
+    n = len(s)
+    pal = [[False]*n for _ in range(n)]
+    for i in range(n-1, -1, -1):
+        for j in range(i, n):
+            pal[i][j] = s[i]==s[j] and (j-i<2 or pal[i+1][j-1])
+    for i in range(n-2):
+        for j in range(i+1, n-1):
+            if pal[0][i] and pal[i+1][j] and pal[j+1][n-1]:
+                return True
+    return False
+
+
+def problem_055_count_start_end_same_diff_len(s: str) -> int:
+    pos = defaultdict(list)
+    for i, ch in enumerate(s):
+        pos[ch].append(i)
+    ans = 0
+    for arr in pos.values():
+        m = len(arr)
+        ans += m*(m-1)//2
+    return ans
+
+
+def problem_056_min_removals_alternating(s: str) -> int:
+    keep1 = sum(1 for i,ch in enumerate(s) if ch != ('a' if i%2==0 else 'b'))
+    keep2 = sum(1 for i,ch in enumerate(s) if ch != ('b' if i%2==0 else 'a'))
+    return min(keep1, keep2)
+
+
+def problem_057_highest_vowel_density_substring(s: str, k: int) -> str:
+    v = set("aeiouAEIOU")
+    best_i, best = 0, -1
+    cur = sum(1 for ch in s[:k] if ch in v)
+    best = cur
+    for i in range(k, len(s)):
+        cur += (s[i] in v) - (s[i-k] in v)
+        if cur > best:
+            best = cur
+            best_i = i-k+1
+    return s[best_i:best_i+k]
+
+
+def problem_058_valid_wave_pattern(s: str) -> bool:
+    if len(s) < 3:
+        return False
+    up = None
+    for i in range(1, len(s)):
+        if s[i] == s[i-1]:
+            return False
+        curr_up = s[i] > s[i-1]
+        if up is None:
+            up = curr_up
+        elif curr_up == up:
+            return False
+        up = curr_up
+    return True
+
+
+def problem_059_zigzag_convert(s: str, rows: int) -> str:
+    if rows <= 1 or rows >= len(s):
+        return s
+    arr = [""] * rows
+    r, d = 0, 1
+    for ch in s:
+        arr[r] += ch
+        if r == 0:
+            d = 1
+        elif r == rows - 1:
+            d = -1
+        r += d
+    return "".join(arr)
+
+
+def problem_060_substrings_equal_char_frequency(s: str) -> int:
+    ans = 0
+    for i in range(len(s)):
+        c = Counter()
+        for j in range(i, len(s)):
+            c[s[j]] += 1
+            vals = [v for v in c.values()]
+            if len(set(vals)) == 1:
+                ans += 1
+    return ans
+
+
+# =========================
+# 61-80 (Data Structures + Simulation)
+# =========================
+
+class FrontMiddleBackQueue:
+    def __init__(self):
+        self.left, self.right = deque(), deque()
+
+    def _balance(self):
+        while len(self.left) > len(self.right) + 1:
+            self.right.appendleft(self.left.pop())
+        while len(self.left) < len(self.right):
+            self.left.append(self.right.popleft())
+
+    def push(self, x: int):
+        self.right.append(x)
+        self._balance()
+
+    def middle(self) -> Optional[int]:
+        return self.left[-1] if self.left else None
+
+
+def problem_062_max_stack_ops(ops: List[Tuple[str, Optional[int]]]) -> List[Optional[int]]:
+    st, mx, out = [], [], []
+    for op, val in ops:
+        if op == "push":
+            st.append(val)
+            mx.append(val if not mx else max(mx[-1], val))
+        elif op == "pop" and st:
+            st.pop(); mx.pop()
+        elif op == "max":
+            out.append(mx[-1] if mx else None)
+    return out
+
+
+class DynamicCircularQueue:
+    def __init__(self, cap: int = 4):
+        self.a = [None] * cap
+        self.h = self.t = self.n = 0
+
+    def _resize(self):
+        b = [None] * (2 * len(self.a))
+        for i in range(self.n):
+            b[i] = self.a[(self.h + i) % len(self.a)]
+        self.a, self.h, self.t = b, 0, self.n
+
+    def push(self, x):
+        if self.n == len(self.a):
+            self._resize()
+        self.a[self.t] = x
+        self.t = (self.t + 1) % len(self.a)
+        self.n += 1
+
+    def pop(self):
+        if self.n == 0:
+            return None
+        x = self.a[self.h]
+        self.h = (self.h + 1) % len(self.a)
+        self.n -= 1
+        return x
+
+
+def problem_064_browser_history(actions: List[Tuple[str, str]]) -> str:
+    back, fwd, cur = [], [], "home"
+    for op, arg in actions:
+        if op == "visit":
+            back.append(cur); cur = arg; fwd.clear()
+        elif op == "back" and back:
+            fwd.append(cur); cur = back.pop()
+        elif op == "forward" and fwd:
+            back.append(cur); cur = fwd.pop()
+    return cur
+
+
+def problem_065_leaderboard(events: List[Tuple[str, int]]) -> List[Tuple[str, int]]:
+    score = Counter()
+    for name, delta in events:
+        score[name] += delta
+    return sorted(score.items(), key=lambda x: (-x[1], x[0]))
+
+
+def problem_066_undo_redo(ops: List[Tuple[str, str]]) -> str:
+    text, undo, redo = "", [], []
+    for op, val in ops:
+        if op == "type":
+            undo.append(text)
+            text += val
+            redo.clear()
+        elif op == "undo" and undo:
+            redo.append(text); text = undo.pop()
+        elif op == "redo" and redo:
+            undo.append(text); text = redo.pop()
+    return text
+
+
+def problem_067_parking_priority_exit(cars: List[Tuple[str, int]]) -> List[str]:
+    return [plate for plate, _ in sorted(cars, key=lambda x: -x[1])]
+
+
+class LFUCache:
+    def __init__(self, cap: int):
+        self.cap = cap
+        self.time = 0
+        self.map = {}
+
+    def get(self, k):
+        if k not in self.map:
+            return -1
+        v, f, t = self.map[k]
+        self.time += 1
+        self.map[k] = (v, f + 1, self.time)
+        return v
+
+    def put(self, k, v):
+        if self.cap == 0:
+            return
+        self.time += 1
+        if k in self.map:
+            _, f, _ = self.map[k]
+            self.map[k] = (v, f + 1, self.time)
+            return
+        if len(self.map) == self.cap:
+            ev = min(self.map, key=lambda x: (self.map[x][1], self.map[x][2]))
+            del self.map[ev]
+        self.map[k] = (v, 1, self.time)
+
+
+def problem_069_task_scheduler(tasks: List[str], cool: int) -> int:
+    c = Counter(tasks)
+    mx = max(c.values())
+    k = sum(1 for v in c.values() if v == mx)
+    return max(len(tasks), (mx - 1) * (cool + 1) + k)
+
+
+def problem_070_text_editor(ops: List[Tuple[str, str]]) -> str:
+    left, right = [], []
+    for op, val in ops:
+        if op == "insert":
+            left.append(val)
+        elif op == "left" and left:
+            right.append(left.pop())
+        elif op == "right" and right:
+            left.append(right.pop())
+        elif op == "backspace" and left:
+            left.pop()
+    return "".join(left + right[::-1])
+
+
+def problem_071_stack_using_one_queue(ops: List[Tuple[str, Optional[int]]]) -> List[Optional[int]]:
+    q = deque(); out = []
+    for op, val in ops:
+        if op == "push":
+            q.append(val)
+            for _ in range(len(q)-1):
+                q.append(q.popleft())
+        elif op == "pop":
+            out.append(q.popleft() if q else None)
+    return out
+
+
+def problem_072_queue_reverse_flag(ops: List[Tuple[str, Optional[int]]]) -> List[int]:
+    dq = deque(); rev = False
+    for op, val in ops:
+        if op == "push":
+            (dq.appendleft if rev else dq.append)(val)
+        elif op == "pop" and dq:
+            (dq.popleft if not rev else dq.pop)()
+        elif op == "reverse":
+            rev = not rev
+    return list(dq if not rev else reversed(dq))
+
+
+def problem_073_ticket_system(events: List[Tuple[str, str]]) -> Set[str]:
+    booked = set()
+    for op, seat in events:
+        if op == "book":
+            booked.add(seat)
+        elif op == "cancel":
+            booked.discard(seat)
+    return booked
+
+
+def problem_074_merge_intervals_dynamic(intervals: List[Tuple[int, int]]) -> List[Tuple[int, int]]:
+    intervals = sorted(intervals)
+    out = []
+    for s, e in intervals:
+        if not out or s > out[-1][1]:
+            out.append([s, e])
+        else:
+            out[-1][1] = max(out[-1][1], e)
+    return [tuple(x) for x in out]
+
+
+class TrieNode:
+    def __init__(self):
+        self.c = {}
+        self.end = False
+
+
+def problem_075_autocomplete(words: List[str], prefix: str) -> List[str]:
+    root = TrieNode()
+    for w in words:
+        n = root
+        for ch in w:
+            n = n.c.setdefault(ch, TrieNode())
+        n.end = True
+    n = root
+    for ch in prefix:
+        if ch not in n.c:
+            return []
+        n = n.c[ch]
+    out = []
+    def dfs(node, path):
+        if node.end:
+            out.append(path)
+        for ch in sorted(node.c):
+            dfs(node.c[ch], path + ch)
+    dfs(n, prefix)
+    return out
+
+
+def problem_076_min_max_heap(nums: List[int]) -> Tuple[int, int]:
+    return (min(nums), max(nums)) if nums else (None, None)
+
+
+def problem_077_trending_hashtags(tags: List[str], k: int) -> List[str]:
+    c = Counter(tags)
+    return [t for t,_ in c.most_common(k)]
+
+
+def problem_078_turn_based_queue(players: List[str], rounds: int) -> List[str]:
+    q = deque(players)
+    order = []
+    for _ in range(rounds):
+        p = q.popleft()
+        order.append(p)
+        q.append(p)
+    return order
+
+
+def problem_079_rate_limiter(calls: List[int], limit: int, window: int) -> List[bool]:
+    dq = deque(); out = []
+    for t in calls:
+        while dq and dq[0] <= t - window:
+            dq.popleft()
+        ok = len(dq) < limit
+        out.append(ok)
+        if ok:
+            dq.append(t)
+    return out
+
+
+def problem_080_sliding_window_max(nums: List[int], k: int) -> List[int]:
+    dq = deque(); out = []
+    for i, x in enumerate(nums):
+        while dq and dq[0] <= i-k:
+            dq.popleft()
+        while dq and nums[dq[-1]] <= x:
+            dq.pop()
+        dq.append(i)
+        if i >= k-1:
+            out.append(nums[dq[0]])
+    return out
+
+
+# =========================
+# 81-100 (Advanced)
+# =========================
+
+def problem_081_shortest_path_time_edges(graph: Dict[int, List[Tuple[int, int, int]]], start: int, end: int) -> int:
+    """edge: (to, base_cost, time_factor), cost=base+time_factor*t"""
+    pq = [(0, start)]
+    dist = {start: 0}
+    while pq:
+        t, u = heapq.heappop(pq)
+        if u == end:
+            return t
+        if t != dist[u]:
+            continue
+        for v, b, f in graph.get(u, []):
+            nt = t + b + f * t
+            if nt < dist.get(v, math.inf):
+                dist[v] = nt
+                heapq.heappush(pq, (nt, v))
+    return -1
+
+
+def problem_082_path_with_disappearing_nodes(graph: Dict[int, List[int]], start: int, end: int) -> int:
+    q = deque([(start, {start}, 0)])
+    while q:
+        u, seen, d = q.popleft()
+        if u == end:
+            return d
+        for v in graph.get(u, []):
+            if v not in seen:
+                q.append((v, seen | {v}, d + 1))
+    return -1
+
+
+def problem_083_count_ways_target_steps(target: int, steps: List[int]) -> int:
+    dp = [0]*(target+1); dp[0]=1
+    for i in range(1, target+1):
+        dp[i] = sum(dp[i-s] for s in steps if i-s >= 0)
+    return dp[target]
+
+
+def problem_084_dijkstra_parity_weights(graph: Dict[int, List[Tuple[int, int, int]]], s: int, t: int) -> int:
+    """edge (v, w_even, w_odd)."""
+    pq = [(0, s, 0)]
+    dist = {(s,0):0}
+    while pq:
+        d,u,p = heapq.heappop(pq)
+        if u==t:
+            return d
+        if d != dist[(u,p)]:
+            continue
+        for v,we,wo in graph.get(u,[]):
+            w = we if p%2==0 else wo
+            np = p+1
+            nd = d+w
+            if nd < dist.get((v,np%2), math.inf):
+                dist[(v,np%2)] = nd
+                heapq.heappush(pq,(nd,v,np))
+    return -1
+
+
+def problem_085_longest_path_dag_alt_weight(n: int, edges: List[Tuple[int,int,int]]) -> int:
+    g = defaultdict(list); indeg=[0]*n
+    for u,v,w in edges:
+        g[u].append((v,w)); indeg[v]+=1
+    q=deque([i for i in range(n) if indeg[i]==0]); topo=[]
+    while q:
+        u=q.popleft(); topo.append(u)
+        for v,_ in g[u]:
+            indeg[v]-=1
+            if indeg[v]==0:q.append(v)
+    dp=[[-math.inf,-math.inf] for _ in range(n)]
+    for i in topo: dp[i]=[0,0]
+    for u in topo:
+        for v,w in g[u]:
+            p=w&1
+            dp[v][p]=max(dp[v][p], max(dp[u][1-p],0)+w)
+    return max(max(x) for x in dp)
+
+
+def problem_086_grid_direction_cost(grid: List[List[int]]) -> int:
+    m,n=len(grid),len(grid[0])
+    dirs=[(0,1),(0,-1),(1,0),(-1,0)]
+    pq=[(0,0,0)]
+    dist={(0,0):0}
+    while pq:
+        d,x,y=heapq.heappop(pq)
+        if (x,y)==(m-1,n-1): return d
+        if d!=dist[(x,y)]: continue
+        for i,(dx,dy) in enumerate(dirs,1):
+            nx,ny=x+dx,y+dy
+            if 0<=nx<m and 0<=ny<n:
+                nd=d+(0 if grid[x][y]==i else 1)
+                if nd<dist.get((nx,ny),math.inf):
+                    dist[(nx,ny)]=nd
+                    heapq.heappush(pq,(nd,nx,ny))
+    return -1
+
+
+def problem_087_dynamic_islands(m: int, n: int, adds: List[Tuple[int,int]]) -> List[int]:
+    p={}; r={}
+    def find(x):
+        while p[x]!=x:
+            p[x]=p[p[x]]; x=p[x]
+        return x
+    def union(a,b):
+        ra,rb=find(a),find(b)
+        if ra==rb:return 0
+        if r[ra]<r[rb]: ra,rb=rb,ra
+        p[rb]=ra
+        if r[ra]==r[rb]: r[ra]+=1
+        return 1
+    land=set(); cnt=0; out=[]
+    for x,y in adds:
+        if (x,y) in land:
+            out.append(cnt); continue
+        land.add((x,y)); p[(x,y)]=(x,y); r[(x,y)]=0; cnt+=1
+        for dx,dy in [(1,0),(-1,0),(0,1),(0,-1)]:
+            nx,ny=x+dx,y+dy
+            if (nx,ny) in land:
+                cnt-=union((x,y),(nx,ny))
+        out.append(cnt)
+    return out
+
+
+def problem_088_min_swaps_restricted(arr: List[int], movable: Set[int]) -> int:
+    target=sorted(arr)
+    idx={v:i for i,v in enumerate(arr)}
+    a=arr[:]; swaps=0
+    for i in range(len(a)):
+        if a[i]!=target[i]:
+            if i not in movable: return -1
+            j=idx[target[i]]
+            if j not in movable: return -1
+            idx[a[i]],idx[a[j]]=j,i
+            a[i],a[j]=a[j],a[i]
+            swaps+=1
+    return swaps
+
+
+def problem_089_stock_cooldown_fee(prices: List[int], fee: int) -> int:
+    hold, sold, rest = -10**9, 0, 0
+    for p in prices:
+        prev_sold = sold
+        sold = hold + p - fee
+        hold = max(hold, rest - p)
+        rest = max(rest, prev_sold)
+    return max(sold, rest)
+
+
+def problem_090_partition_k_min_max_diff(arr: List[int], k: int) -> int:
+    arr=sorted(arr)
+    def can(x):
+        groups=1; mn=arr[0]
+        for v in arr:
+            if v-mn>x:
+                groups+=1; mn=v
+        return groups<=k
+    lo,hi=0,arr[-1]-arr[0]
+    while lo<hi:
+        mid=(lo+hi)//2
+        if can(mid): hi=mid
+        else: lo=mid+1
+    return lo
+
+
+def problem_091_form_string_dict_cost(s: str, words: Dict[str,int]) -> int:
+    n=len(s); dp=[math.inf]*(n+1); dp[0]=0
+    for i in range(n):
+        if dp[i]==math.inf: continue
+        for w,c in words.items():
+            if s.startswith(w,i):
+                dp[i+len(w)]=min(dp[i+len(w)], dp[i]+c)
+    return dp[n] if dp[n]<math.inf else -1
+
+
+def problem_092_cycle_directed_color(graph: Dict[int,List[int]], color: Dict[int,str]) -> bool:
+    vis={}
+    def dfs(u,seen_colors):
+        vis[u]=1
+        if color[u] in seen_colors: return True
+        sc=seen_colors|{color[u]}
+        for v in graph.get(u,[]):
+            if vis.get(v)==1: return True
+            if vis.get(v,0)==0 and dfs(v,sc): return True
+        vis[u]=2
+        return False
+    return any(vis.get(u,0)==0 and dfs(u,set()) for u in graph)
+
+
+def problem_093_count_paths_sum_div_k(grid: List[List[int]], k: int) -> int:
+    m,n=len(grid),len(grid[0])
+    dp=[[[0]*k for _ in range(n)] for _ in range(m)]
+    dp[0][0][grid[0][0]%k]=1
+    for i in range(m):
+        for j in range(n):
+            for r in range(k):
+                if i:
+                    dp[i][j][(r+grid[i][j])%k]+=dp[i-1][j][r]
+                if j:
+                    dp[i][j][(r+grid[i][j])%k]+=dp[i][j-1][r]
+    return dp[m-1][n-1][0]
+
+
+def problem_094_moving_walls_maze(grid: List[str]) -> bool:
+    n=len(grid)
+    q=deque([(n-1,0,0)])
+    seen=set([(n-1,0,0)])
+    dirs=[(-1,-1),(-1,0),(-1,1),(0,-1),(0,0),(0,1),(1,-1),(1,0),(1,1)]
+    def wall(x,y,t):
+        rx=x-t
+        return 0<=rx<n and grid[rx][y]=='#'
+    while q:
+        x,y,t=q.popleft()
+        if (x,y)==(0,n-1): return True
+        for dx,dy in dirs:
+            nx,ny=x+dx,y+dy
+            nt=min(t+1,n)
+            if 0<=nx<n and 0<=ny<n and not wall(nx,ny,t) and not wall(nx,ny,nt):
+                st=(nx,ny,nt)
+                if st not in seen:
+                    seen.add(st); q.append(st)
+    return False
+
+
+def problem_095_longest_inc_path_wrap(mat: List[List[int]]) -> int:
+    m,n=len(mat),len(mat[0])
+    @lru_cache(None)
+    def dfs(x,y):
+        best=1
+        for dx,dy in [(1,0),(-1,0),(0,1),(0,-1)]:
+            nx,ny=(x+dx)%m,(y+dy)%n
+            if mat[nx][ny]>mat[x][y]:
+                best=max(best,1+dfs(nx,ny))
+        return best
+    return max(dfs(i,j) for i in range(m) for j in range(n))
+
+
+def problem_096_delivery_fuel(routes: Dict[int,List[Tuple[int,int]]], src: int, dst: int, fuel: int) -> int:
+    pq=[(0,src,fuel)]
+    dist={(src,fuel):0}
+    while pq:
+        c,u,f=heapq.heappop(pq)
+        if u==dst:return c
+        if c!=dist[(u,f)]:continue
+        for v,cost in routes.get(u,[]):
+            if cost<=f:
+                nf=f-cost
+                nc=c+cost
+                if nc<dist.get((v,nf),math.inf):
+                    dist[(v,nf)]=nc
+                    heapq.heappush(pq,(nc,v,nf))
+    return -1
+
+
+def problem_097_kth_smallest_infinite(k: int) -> int:
+    """Infinite sequence of numbers of form 2^a * 3^b * 5^c (ugly numbers)."""
+    nums=[1]; i2=i3=i5=0
+    while len(nums)<k:
+        nxt=min(nums[i2]*2, nums[i3]*3, nums[i5]*5)
+        nums.append(nxt)
+        if nxt==nums[i2]*2: i2+=1
+        if nxt==nums[i3]*3: i3+=1
+        if nxt==nums[i5]*5: i5+=1
+    return nums[-1]
+
+
+def problem_098_nqueens_blocked(n: int, blocked: Set[Tuple[int,int]]) -> int:
+    cols=set(); d1=set(); d2=set(); ans=0
+    def bt(r):
+        nonlocal ans
+        if r==n:
+            ans+=1; return
+        for c in range(n):
+            if (r,c) in blocked or c in cols or r-c in d1 or r+c in d2:
+                continue
+            cols.add(c); d1.add(r-c); d2.add(r+c)
+            bt(r+1)
+            cols.remove(c); d1.remove(r-c); d2.remove(r+c)
+    bt(0)
+    return ans
+
+
+def problem_099_max_xor_subset(nums: List[int], must_include_even_count: bool = False) -> int:
+    basis=[]
+    for x in nums:
+        y=x
+        for b in basis:
+            y=min(y, y^b)
+        if y:
+            basis.append(y)
+            basis.sort(reverse=True)
+    ans=0
+    for b in basis:
+        ans=max(ans, ans^b)
+    if must_include_even_count and len(nums)%2==1:
+        ans ^= min(nums)
+    return ans
+
+
+def problem_100_expression_eval_custom(expr: str, precedence: Dict[str, int]) -> int:
+    def apply(op, b, a):
+        if op=='+': return a+b
+        if op=='-': return a-b
+        if op=='*': return a*b
+        if op=='/': return int(a/b)
+        raise ValueError(op)
+    nums=[]; ops=[]
+    tokens=re.findall(r'\d+|[+\-*/()]', expr.replace(' ',''))
+    for t in tokens:
+        if t.isdigit(): nums.append(int(t))
+        elif t=='(':
+            ops.append(t)
+        elif t==')':
+            while ops and ops[-1]!='(':
+                nums.append(apply(ops.pop(), nums.pop(), nums.pop()))
+            ops.pop()
+        else:
+            while ops and ops[-1]!='(' and precedence.get(ops[-1],1) >= precedence.get(t,1):
+                nums.append(apply(ops.pop(), nums.pop(), nums.pop()))
+            ops.append(t)
+    while ops:
+        nums.append(apply(ops.pop(), nums.pop(), nums.pop()))
+    return nums[-1]
